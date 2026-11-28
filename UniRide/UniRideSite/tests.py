@@ -1,4 +1,7 @@
+from urllib.parse import urlparse
+
 from django.contrib.auth.models import User
+from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 
@@ -103,3 +106,51 @@ class CriarContaTests(TestCase):
         del dados['termos']
         self.client.post(reverse('criar-conta'), dados)
         self.assertFalse(Aluno.objects.exists())
+
+class LoginTests(TestCase):
+    '''Bloco 4: erros no login não quebram a página.'''
+
+    def setUp(self):
+        criar_aluno('Ana', 'ana@puc-rio.br', '1234567')
+
+    def test_senha_errada_mostra_erro(self):
+        r = self.client.post(reverse('login'), {'email': 'ana@puc-rio.br', 'senha': 'errada'})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'E-mail ou senha incorretos.')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_email_com_maiuscula_e_espaco_entra(self):
+        r = self.client.post(reverse('login'), {'email': '  ANA@PUC-RIO.BR ', 'senha': 'uniride123'})
+        self.assertRedirects(r, reverse('home'), fetch_redirect_response=False)
+
+    def test_envio_sem_campos_nao_quebra(self):
+        r = self.client.post(reverse('login'), {})
+        self.assertEqual(r.status_code, 200)
+
+
+class RecuperarSenhaTests(TestCase):
+    '''Bloco 4: recuperar senha por e-mail.'''
+
+    def setUp(self):
+        criar_aluno('Ana', 'ana@puc-rio.br', '1234567')
+
+    def test_email_cadastrado_recebe_link(self):
+        self.client.post(reverse('recuperar-senha'), {'email': 'ana@puc-rio.br'})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['ana@puc-rio.br'])
+        self.assertIn('/nova-senha/', mail.outbox[0].body)
+
+    def test_email_desconhecido_nao_envia_e_nao_quebra(self):
+        r = self.client.post(reverse('recuperar-senha'), {'email': 'x@puc-rio.br'})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_link_do_email_permite_trocar_a_senha(self):
+        self.client.post(reverse('recuperar-senha'), {'email': 'ana@puc-rio.br'})
+        link = next(p for p in mail.outbox[0].body.split() if p.startswith('http'))
+        r = self.client.get(urlparse(link).path, follow=True)
+        self.assertEqual(r.status_code, 200)
+        url_do_formulario = r.redirect_chain[-1][0]
+        self.client.post(url_do_formulario, {'new_password1': 'outra-senha-123',
+                                             'new_password2': 'outra-senha-123'})
+        self.assertTrue(self.client.login(username='ana@puc-rio.br', password='outra-senha-123'))
