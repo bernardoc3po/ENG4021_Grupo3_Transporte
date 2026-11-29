@@ -166,6 +166,15 @@ def detalhes_carona(request, id):
     carona = get_object_or_404(Trajeto, id=id)
     nota = Avaliacao.objects.filter(avaliado=carona.aluno).aggregate(media=Avg('estrelas'))['media']
     total_caronas = Solicitacao.objects.filter(trajeto__aluno=carona.aluno, status=Solicitacao.ACEITA).count()
+
+    # Mesma regra e mesmo trajeto usados na busca, para os dois valores baterem
+    aluno = aluno_temporario(request)
+    trajeto_aluno = aluno.trajetos.filter(ativo=True).order_by('-id').first()
+    if trajeto_aluno:
+        carona.compatibilidade = calcular_compatibilidade(trajeto_aluno, carona)
+    else:
+        carona.compatibilidade = None
+
     return render(request, 'detalhes-carona.html', {'carona': carona, 'nota': nota, 'total_caronas': total_caronas})
 
 
