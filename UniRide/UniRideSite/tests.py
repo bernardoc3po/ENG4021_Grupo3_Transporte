@@ -1,7 +1,10 @@
+from datetime import time
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
+from UniRideSite.views import calcular_compatibilidade
 from UniRideSite.models import Aluno, Avaliacao, Solicitacao, Trajeto
 
 
@@ -166,3 +169,38 @@ class AvaliarUsuarioTests(TestCase):
         r = self.client.get(self.url)
         self.assertEqual(r.status_code, 302)
         self.assertIn(reverse('login'), r['Location'])
+
+class CompatibilidadeTests(TestCase):
+    '''Bloco 2 (C2): regra da compatibilidade entre o trajeto do aluno e uma carona.'''
+
+    def trajeto(self, **mudancas):
+        # Trajeto de base: Botafogo → PUC-Rio, 07:30, seg/qua/sex.
+        # Não precisa salvar no banco: a função só lê os campos.
+        dados = {'origem': 'Botafogo', 'destino': 'PUC-Rio', 'horario': time(7, 30),
+                 'seg': True, 'qua': True, 'sex': True}
+        dados.update(mudancas)
+        return Trajeto(**dados)
+
+    def test_trajeto_igual_da_100(self):
+        self.assertEqual(calcular_compatibilidade(self.trajeto(), self.trajeto()), 100)
+
+    def test_destino_diferente_da_menos_de_100(self):
+        nota = calcular_compatibilidade(self.trajeto(), self.trajeto(destino='UFRJ'))
+        self.assertEqual(nota, 60)
+
+    def test_origem_diferente_perde_40(self):
+        self.assertEqual(calcular_compatibilidade(self.trajeto(), self.trajeto(origem='Tijuca')), 60)
+
+    def test_horario_ate_30_minutos_conta(self):
+        self.assertEqual(calcular_compatibilidade(self.trajeto(), self.trajeto(horario=time(8, 0))), 100)
+
+    def test_horario_acima_de_30_minutos_nao_conta(self):
+        self.assertEqual(calcular_compatibilidade(self.trajeto(), self.trajeto(horario=time(8, 1))), 90)
+
+    def test_sem_dia_em_comum_nao_conta(self):
+        outro = self.trajeto(seg=False, qua=False, sex=False, ter=True, qui=True)
+        self.assertEqual(calcular_compatibilidade(self.trajeto(), outro), 90)
+
+    def test_ignora_maiusculas_e_espacos(self):
+        outro = self.trajeto(origem='  botafogo ', destino='puc-rio')
+        self.assertEqual(calcular_compatibilidade(self.trajeto(), outro), 100)
