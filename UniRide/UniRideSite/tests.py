@@ -157,6 +157,17 @@ class RecuperarSenhaTests(TestCase):
                                              'new_password2': 'outra-senha-123'})
         self.assertTrue(self.client.login(username='ana@puc-rio.br', password='outra-senha-123'))
 
+    def test_formulario_envia_por_post(self):
+        '''A tela precisa enviar por POST, senão a view nunca recebe o e-mail.'''
+        r = self.client.get(reverse('recuperar-senha'))
+        self.assertContains(r, 'method="post"')
+
+    def test_link_entrar_aponta_para_o_login(self):
+        '''O link "Entrar" usa a rota do login, e não o nome do arquivo de protótipo.'''
+        r = self.client.get(reverse('recuperar-senha'))
+        self.assertContains(r, 'href="%s">Entrar</a>' % reverse('login'))
+        self.assertNotContains(r, 'login.html')
+
 class AvaliarUsuarioTests(TestCase):
     '''Bloco 1: depois de uma carona aceita, passageiro e motorista se avaliam.'''
 
