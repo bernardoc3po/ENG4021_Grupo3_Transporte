@@ -39,4 +39,5 @@ urlpatterns = [
          auth_views.PasswordResetConfirmView.as_view(success_url=reverse_lazy('login')),
          name='nova-senha'),
     path('solicitacao/<int:id>/responder/', views.responder_solicitacao, name='responder-solicitacao'),
+    path('avaliar/<int:id>/', views.avaliar_usuario, name='avaliar-usuario'),
 ]

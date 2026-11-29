@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Avg
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from UniRideSite.models import Aluno, Avaliacao, Solicitacao, Trajeto
@@ -17,6 +18,32 @@ from django.utils.http import urlsafe_base64_encode
 def aluno_logado(request):
     '''Devolve o Aluno de quem está logado.'''
     return get_object_or_404(Aluno, user=request.user)
+
+DIAS_DA_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab']
+
+def calcular_compatibilidade(trajeto_aluno, trajeto_carona):
+    '''Devolve de 0 a 100 o quanto uma carona combina com o trajeto do aluno.
+    Mesma origem: 40 | mesmo destino: 40 | horário até 30 min de diferença: 10 |
+    pelo menos um dia em comum: 10.'''
+    pontos = 0
+
+    # Origem e destino: ignora maiúsculas e espaços ("botafogo " = "Botafogo")
+    if trajeto_aluno.origem.strip().lower() == trajeto_carona.origem.strip().lower():
+        pontos += 40
+    if trajeto_aluno.destino.strip().lower() == trajeto_carona.destino.strip().lower():
+        pontos += 40
+
+    # Horário: compara em minutos desde a meia-noite
+    minutos_aluno = trajeto_aluno.horario.hour * 60 + trajeto_aluno.horario.minute
+    minutos_carona = trajeto_carona.horario.hour * 60 + trajeto_carona.horario.minute
+    if abs(minutos_aluno - minutos_carona) <= 30:
+        pontos += 10
+
+    # Dias: basta um dia em que os dois vão
+    if any(getattr(trajeto_aluno, dia) and getattr(trajeto_carona, dia) for dia in DIAS_DA_SEMANA):
+        pontos += 10
+
+    return pontos
 
 def login(request):
     '''Tela 1 - Login: confere e-mail e senha e abre a sessão do aluno.'''
@@ -126,6 +153,18 @@ def caronas_encontradas(request):
         caronas = caronas.filter(horario=horario)
     if dia in ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab']:
         caronas = caronas.filter(**{dia: True})
+
+    # Compatibilidade de cada carona com o trajeto ativo mais recente do aluno logado.
+    # Sem trajeto, fica None e a tela mostra "—".
+    aluno = aluno_logado(request)
+    trajeto_aluno = aluno.trajetos.filter(ativo=True).order_by('-id').first()
+    caronas = list(caronas)
+    for carona in caronas:
+        if trajeto_aluno:
+            carona.compatibilidade = calcular_compatibilidade(trajeto_aluno, carona)
+        else:
+            carona.compatibilidade = None
+    
     return render(request, 'caronas-encontradas.html', {'caronas': caronas,'origem': origem,'horario': horario,'dia': dia})
 
 @login_required
@@ -134,6 +173,15 @@ def detalhes_carona(request, id):
     carona = get_object_or_404(Trajeto, id=id)
     nota = Avaliacao.objects.filter(avaliado=carona.aluno).aggregate(media=Avg('estrelas'))['media']
     total_caronas = Solicitacao.objects.filter(trajeto__aluno=carona.aluno, status=Solicitacao.ACEITA).count()
+
+    # Mesma regra e mesmo trajeto usados na busca, para os dois valores baterem
+    aluno = aluno_logado(request)
+    trajeto_aluno = aluno.trajetos.filter(ativo=True).order_by('-id').first()
+    if trajeto_aluno:
+        carona.compatibilidade = calcular_compatibilidade(trajeto_aluno, carona)
+    else:
+        carona.compatibilidade = None
+
     return render(request, 'detalhes-carona.html', {'carona': carona, 'nota': nota, 'total_caronas': total_caronas})
 
 
@@ -258,3 +306,52 @@ def responder_solicitacao(request, id):
         messages.error(request, 'Ação inválida.')
 
     return redirect('minhas-caronas')
+
+
+@login_required
+def avaliar_usuario(request, id):
+    '''Avaliar usuário: depois de uma carona aceita, cada um avalia o outro (1 a 5 estrelas).'''
+    solicitacao = get_object_or_404(Solicitacao, id=id)
+    trajeto = solicitacao.trajeto
+    aluno = aluno_logado(request)
+
+    # O passageiro avalia o motorista; o motorista avalia o passageiro.
+    # Quem não participou da carona recebe 404, como se ela não existisse.
+    if aluno == solicitacao.passageiro:
+        avaliado = trajeto.aluno
+    elif aluno == trajeto.aluno:
+        avaliado = solicitacao.passageiro
+    else:
+        raise Http404
+
+    # Só caronas que o motorista já aceitou
+    if solicitacao.status != Solicitacao.ACEITA or avaliado == aluno:
+        messages.error(request, 'Só dá para avaliar caronas aceitas.')
+        return redirect('minhas-caronas')
+
+    avaliacao = Avaliacao.objects.filter(solicitacao=solicitacao, avaliador=aluno).first()
+    erro = None
+
+    if request.method == 'POST' and avaliacao is None:
+        estrelas = request.POST.get('estrelas', '')
+        if estrelas in ['1', '2', '3', '4', '5']:
+            comentario = request.POST.get('comentario', '').strip()
+            destaques = request.POST.getlist('destaques')
+            if destaques:
+                # O modelo não tem campo para os destaques: eles entram no começo do comentário
+                comentario = ('Destaques: ' + ', '.join(destaques) + '. ' + comentario).strip()
+            # get_or_create com defaults: se a pessoa enviar duas vezes, vale a primeira avaliação
+            Avaliacao.objects.get_or_create(
+                solicitacao=solicitacao,
+                avaliador=aluno,
+                defaults={'avaliado': avaliado, 'estrelas': int(estrelas), 'comentario': comentario},
+            )
+            return redirect('avaliar-usuario', id=solicitacao.id)
+        erro = 'Escolha uma nota de 1 a 5 estrelas.'
+
+    return render(request, 'avaliar-usuario.html', {
+        'trajeto': trajeto,
+        'avaliado': avaliado,
+        'avaliacao': avaliacao,
+        'erro': erro,
+    })
