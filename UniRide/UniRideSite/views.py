@@ -14,6 +14,32 @@ from django.views.decorators.http import require_POST
 def aluno_temporario(request):
     return get_object_or_404(Aluno, user=request.user)
 
+DIAS_DA_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab']
+
+def calcular_compatibilidade(trajeto_aluno, trajeto_carona):
+    '''Devolve de 0 a 100 o quanto uma carona combina com o trajeto do aluno.
+    Mesma origem: 40 | mesmo destino: 40 | horário até 30 min de diferença: 10 |
+    pelo menos um dia em comum: 10.'''
+    pontos = 0
+
+    # Origem e destino: ignora maiúsculas e espaços ("botafogo " = "Botafogo")
+    if trajeto_aluno.origem.strip().lower() == trajeto_carona.origem.strip().lower():
+        pontos += 40
+    if trajeto_aluno.destino.strip().lower() == trajeto_carona.destino.strip().lower():
+        pontos += 40
+
+    # Horário: compara em minutos desde a meia-noite
+    minutos_aluno = trajeto_aluno.horario.hour * 60 + trajeto_aluno.horario.minute
+    minutos_carona = trajeto_carona.horario.hour * 60 + trajeto_carona.horario.minute
+    if abs(minutos_aluno - minutos_carona) <= 30:
+        pontos += 10
+
+    # Dias: basta um dia em que os dois vão
+    if any(getattr(trajeto_aluno, dia) and getattr(trajeto_carona, dia) for dia in DIAS_DA_SEMANA):
+        pontos += 10
+
+    return pontos
+
 def login(request):
     '''Tela 1 - Login: confere e-mail e senha e abre a sessão do aluno.'''
     erro = None
