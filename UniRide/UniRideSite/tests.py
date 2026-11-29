@@ -204,3 +204,60 @@ class CompatibilidadeTests(TestCase):
     def test_ignora_maiusculas_e_espacos(self):
         outro = self.trajeto(origem='  botafogo ', destino='puc-rio')
         self.assertEqual(calcular_compatibilidade(self.trajeto(), outro), 100)
+
+
+class CompatibilidadeTelasTests(TestCase):
+    '''Bloco 2 (C6): a busca e os detalhes mostram a compatibilidade do aluno logado.'''
+
+    def setUp(self):
+        ana = criar_aluno('Ana', 'ana@puc-rio.br', '1')
+        lucas = criar_aluno('Lucas', 'lucas@puc-rio.br', '2')
+        self.joao = criar_aluno('Joao', 'joao@puc-rio.br', '3')
+        criar_aluno('Novo', 'novo@puc-rio.br', '4')  # aluno sem trajeto
+        self.carona_ana = Trajeto.objects.create(aluno=ana, tipo=Trajeto.OFERECE, origem='Botafogo',
+                                                 horario=time(7, 30), vagas=3, seg=True, qua=True, sex=True)
+        self.carona_lucas = Trajeto.objects.create(aluno=lucas, tipo=Trajeto.OFERECE, origem='Tijuca',
+                                                   horario=time(8, 0), vagas=2, ter=True, qui=True)
+        # João procura carona saindo da Tijuca às 08:00, terça e quinta
+        Trajeto.objects.create(aluno=self.joao, tipo=Trajeto.PROCURA, origem='Tijuca',
+                               horario=time(8, 0), ter=True, qui=True)
+
+    def entrar(self, email):
+        self.client.login(username=email, password='uniride123')
+
+    def compatibilidades_da_busca(self):
+        caronas = self.client.get(reverse('caronas-encontradas')).context['caronas']
+        return {carona.aluno.nome: carona.compatibilidade for carona in caronas}
+
+    def compatibilidade_dos_detalhes(self, carona):
+        return self.client.get(reverse('detalhes-carona', args=[carona.id])).context['carona'].compatibilidade
+
+    def test_busca_calcula_um_valor_para_cada_carona(self):
+        self.entrar('joao@puc-rio.br')
+        self.assertEqual(self.compatibilidades_da_busca(), {'Ana': 50, 'Lucas': 100})
+
+    def test_busca_nao_mostra_mais_o_94_fixo(self):
+        self.entrar('joao@puc-rio.br')
+        resposta = self.client.get(reverse('caronas-encontradas'))
+        self.assertContains(resposta, '100%')
+        self.assertContains(resposta, '50%')
+        self.assertNotContains(resposta, '94%')
+
+    def test_detalhes_mostram_o_mesmo_valor_da_busca(self):
+        self.entrar('joao@puc-rio.br')
+        busca = self.compatibilidades_da_busca()
+        self.assertEqual(self.compatibilidade_dos_detalhes(self.carona_ana), busca['Ana'])
+        self.assertEqual(self.compatibilidade_dos_detalhes(self.carona_lucas), busca['Lucas'])
+        self.assertNotContains(self.client.get(reverse('detalhes-carona', args=[self.carona_ana.id])), '94%')
+
+    def test_sem_trajeto_nao_mostra_numero(self):
+        self.entrar('novo@puc-rio.br')
+        self.assertEqual(self.compatibilidades_da_busca(), {'Ana': None, 'Lucas': None})
+        self.assertIsNone(self.compatibilidade_dos_detalhes(self.carona_ana))
+
+    def test_usa_o_trajeto_mais_recente_do_aluno(self):
+        # João cadastra um trajeto novo igual ao da Ana: a compatibilidade com ela vai a 100
+        Trajeto.objects.create(aluno=self.joao, tipo=Trajeto.PROCURA, origem='Botafogo',
+                               horario=time(7, 30), seg=True, qua=True, sex=True)
+        self.entrar('joao@puc-rio.br')
+        self.assertEqual(self.compatibilidades_da_busca()['Ana'], 100)
