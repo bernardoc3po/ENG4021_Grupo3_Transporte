@@ -138,4 +138,3 @@ CSRF_TRUSTED_ORIGINS = [
     'https://*.app.github.dev',
 ]
 
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
