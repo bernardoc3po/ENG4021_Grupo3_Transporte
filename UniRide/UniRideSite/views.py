@@ -146,6 +146,18 @@ def caronas_encontradas(request):
         caronas = caronas.filter(horario=horario)
     if dia in ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab']:
         caronas = caronas.filter(**{dia: True})
+
+    # Compatibilidade de cada carona com o trajeto ativo mais recente do aluno logado.
+    # Sem trajeto, fica None e a tela mostra "—".
+    aluno = aluno_temporario(request)
+    trajeto_aluno = aluno.trajetos.filter(ativo=True).order_by('-id').first()
+    caronas = list(caronas)
+    for carona in caronas:
+        if trajeto_aluno:
+            carona.compatibilidade = calcular_compatibilidade(trajeto_aluno, carona)
+        else:
+            carona.compatibilidade = None
+    
     return render(request, 'caronas-encontradas.html', {'caronas': caronas,'origem': origem,'horario': horario,'dia': dia})
 
 @login_required
