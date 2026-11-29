@@ -9,9 +9,14 @@ from django.urls import reverse
 from UniRideSite.models import Aluno, Avaliacao, Solicitacao, Trajeto
 from django.contrib import messages
 from django.views.decorators.http import require_POST
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 
 
-def aluno_temporario(request):
+def aluno_logado(request):
+    '''Devolve o Aluno de quem está logado.'''
     return get_object_or_404(Aluno, user=request.user)
 
 DIAS_DA_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab']
@@ -44,7 +49,9 @@ def login(request):
     '''Tela 1 - Login: confere e-mail e senha e abre a sessão do aluno.'''
     erro = None
     if request.method == 'POST':
-        user = authenticate(request, username=request.POST['email'], password=request.POST['senha'])
+        email = request.POST.get('email', '').strip().lower()
+        senha = request.POST.get('senha', '')
+        user = authenticate(request, username=email, password=senha)
         if user is not None:
             entrar(request, user)
             return redirect('home')
@@ -95,7 +102,7 @@ def sair(request):
 @login_required
 def home(request):
     '''Tela 2 - Início: mostra o trajeto do aluno.'''
-    aluno = aluno_temporario(request)
+    aluno = aluno_logado(request)
     trajeto = aluno.trajetos.filter(ativo=True).order_by('-id').first()
     nota = Avaliacao.objects.filter(avaliado=aluno).aggregate(media=Avg('estrelas'))['media']
     como_motorista = Solicitacao.objects.filter(trajeto__aluno=aluno, status=Solicitacao.ACEITA).count()
@@ -112,7 +119,7 @@ def home(request):
 def cadastrar_trajeto(request):
     '''Tela 3 - Cadastrar um trajeto.'''
     if request.method == 'POST':
-        aluno = aluno_temporario(request)
+        aluno = aluno_logado(request)
         dias = request.POST.getlist('dias')
         Trajeto.objects.create(
             aluno=aluno,
@@ -149,7 +156,7 @@ def caronas_encontradas(request):
 
     # Compatibilidade de cada carona com o trajeto ativo mais recente do aluno logado.
     # Sem trajeto, fica None e a tela mostra "—".
-    aluno = aluno_temporario(request)
+    aluno = aluno_logado(request)
     trajeto_aluno = aluno.trajetos.filter(ativo=True).order_by('-id').first()
     caronas = list(caronas)
     for carona in caronas:
@@ -168,7 +175,7 @@ def detalhes_carona(request, id):
     total_caronas = Solicitacao.objects.filter(trajeto__aluno=carona.aluno, status=Solicitacao.ACEITA).count()
 
     # Mesma regra e mesmo trajeto usados na busca, para os dois valores baterem
-    aluno = aluno_temporario(request)
+    aluno = aluno_logado(request)
     trajeto_aluno = aluno.trajetos.filter(ativo=True).order_by('-id').first()
     if trajeto_aluno:
         carona.compatibilidade = calcular_compatibilidade(trajeto_aluno, carona)
@@ -181,7 +188,7 @@ def detalhes_carona(request, id):
 @login_required
 def minhas_caronas(request):
     '''Tela 6 - Caronas do aluno (ativas e solicitações).'''
-    aluno = aluno_temporario(request)
+    aluno = aluno_logado(request)
 
     # Pedidos que o aluno fez como passageiro (já traz o motorista junto)
     pedidos = aluno.solicitacoes.select_related('trajeto__aluno')
@@ -207,7 +214,7 @@ def minhas_caronas(request):
 @login_required
 def perfil(request):
     '''Tela 7 - Perfil do aluno.'''
-    aluno = aluno_temporario(request)
+    aluno = aluno_logado(request)
     trajeto = aluno.trajetos.filter(ativo=True).order_by('-id').first()
     nota = Avaliacao.objects.filter(avaliado=aluno).aggregate(media=Avg('estrelas'))['media']
     como_motorista = Solicitacao.objects.filter(trajeto__aluno=aluno, status=Solicitacao.ACEITA).count()
@@ -222,7 +229,7 @@ def perfil(request):
 @login_required
 def editar_perfil(request):
     '''Tela 7.1 - Editar perfil: salva nome e curso do aluno.'''
-    aluno = aluno_temporario(request)
+    aluno = aluno_logado(request)
     if request.method == 'POST':
         aluno.nome = request.POST['nome']
         aluno.curso = request.POST['curso']
@@ -236,7 +243,7 @@ def solicitar_carona(request, id):
     '''Cria um pedido de carona (PENDENTE) para o trajeto escolhido.'''
     carona = get_object_or_404(Trajeto, id=id)
     if request.method == 'POST':
-        passageiro = aluno_temporario(request)
+        passageiro = aluno_logado(request)
         Solicitacao.objects.get_or_create(trajeto=carona, passageiro=passageiro)
     return redirect(reverse('detalhes-carona', args=[id]) + '#enviado')
 
@@ -246,6 +253,22 @@ def termos(request):
 
 def recuperar_senha(request):
     '''Recuperar senha. Página pública: não colocar @login_required.'''
+    if request.method == 'POST':
+        email = request.POST.get('email', '').strip().lower()
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user is not None:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            link = request.build_absolute_uri(reverse('nova-senha', args=[uid, token]))
+            send_mail(
+                'UniRide - recuperação de senha',
+                'Olá! Para criar uma nova senha, abra o link abaixo:\n\n' + link
+                + '\n\nSe você não pediu isso, ignore este e-mail.',
+                None,
+                [user.email],
+            )
+        # A resposta é a mesma com e-mail cadastrado ou não,
+        # para não revelar quem tem conta no UniRide.
     return render(request, 'recuperar-senha.html')
 
 @login_required
@@ -254,7 +277,7 @@ def responder_solicitacao(request, id):
     '''O motorista aceita ou recusa um pedido de carona (B5).'''
     solicitacao = get_object_or_404(Solicitacao, id=id)
     trajeto = solicitacao.trajeto
-    aluno = aluno_temporario(request)
+    aluno = aluno_logado(request)
     acao = request.POST.get('acao')
 
     # Só o dono do trajeto pode responder
@@ -290,7 +313,7 @@ def avaliar_usuario(request, id):
     '''Avaliar usuário: depois de uma carona aceita, cada um avalia o outro (1 a 5 estrelas).'''
     solicitacao = get_object_or_404(Solicitacao, id=id)
     trajeto = solicitacao.trajeto
-    aluno = aluno_temporario(request)
+    aluno = aluno_logado(request)
 
     # O passageiro avalia o motorista; o motorista avalia o passageiro.
     # Quem não participou da carona recebe 404, como se ela não existisse.

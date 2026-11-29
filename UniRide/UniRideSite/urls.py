@@ -16,7 +16,8 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path
+from django.contrib.auth import views as auth_views
+from django.urls import path, reverse_lazy
 
 from UniRideSite import views
 
@@ -35,6 +36,9 @@ urlpatterns = [
     path('perfil/editar/', views.editar_perfil, name='editar-perfil'),
     path('termos/', views.termos, name='termos'),
     path('recuperar-senha/', views.recuperar_senha, name='recuperar-senha'),
-        path('solicitacao/<int:id>/responder/', views.responder_solicitacao, name='responder-solicitacao'),
+    path('nova-senha/<uidb64>/<token>/',
+         auth_views.PasswordResetConfirmView.as_view(success_url=reverse_lazy('login')),
+         name='nova-senha'),
+    path('solicitacao/<int:id>/responder/', views.responder_solicitacao, name='responder-solicitacao'),
     path('avaliar/<int:id>/', views.avaliar_usuario, name='avaliar-usuario'),
 ]
