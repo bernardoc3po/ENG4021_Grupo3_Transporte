@@ -10,7 +10,7 @@
 <body>
 <div class="app nonav">
 <div class="topbar"><a class="back" href="{% url 'login' %}">←</a><h1>Recuperar senha</h1></div>
-<form class="form" action="#enviado">
+<form class="form" method="post" action="#enviado">
 {% csrf_token %}
 <div class="hero"><span>🔑</span><h2>Esqueceu sua senha?</h2><p>Informe o e-mail institucional da sua conta. Vamos enviar um link para você criar uma nova senha.</p></div>
 
