@@ -104,12 +104,28 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 5. Executar o servidor
+### 5. Entrar na pasta do projeto Django
 
-Acesse a pasta que contém o arquivo `manage.py` e execute:
+Acesse a pasta que contém o arquivo `manage.py`:
+
+```bash
+cd UniRide
+```
+
+### 6. Criar o banco de dados e os dados de exemplo
 
 ```bash
 python manage.py migrate
+python PopulaBaseDados.py
+```
+
+O primeiro comando cria as tabelas. O segundo cadastra alunos, trajetos, solicitações e avaliações de exemplo, para o site já abrir com conteúdo.
+
+> **Atenção:** o `PopulaBaseDados.py` apaga os alunos, trajetos, solicitações e avaliações que já existirem no banco antes de criar os de exemplo. Use apenas em ambiente de teste.
+
+### 7. Executar o servidor
+
+```bash
 python manage.py runserver
 ```
 
@@ -118,6 +134,16 @@ Depois, acesse:
 ```text
 http://127.0.0.1:8000/
 ```
+
+Para entrar, use uma das contas de teste (senha `uniride123`): `ana@teste.com`, `joao@teste.com` ou `bernardo@teste.com`.
+
+### 8. Rodar os testes (opcional)
+
+```bash
+python manage.py test
+```
+
+Os testes rodam em um banco temporário e não alteram os dados do site.
 
 ## Desenvolvimento
 
