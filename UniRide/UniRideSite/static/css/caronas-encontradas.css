@@ -39,4 +39,5 @@ body{font-family:'Outfit',sans-serif;background:#E5E7EB;color:var(--g700)}
 .rt{font-size:14px;color:var(--g500);margin-bottom:12px}
 .mt{font-size:12px;color:var(--g500);margin-bottom:12px}
 .cp{font-size:12px;font-weight:600;color:var(--g500);margin-bottom:4px}.cp b{color:var(--blue)}
-.list .btn{margin-top:12px;padding:10px;font-size:14px;border-radius:12px;border-width:2px}
+.list .btn{margin-top:12px;padding:10px;font-size:14px;border-radius:12px;border-width:2px}/* Compatibilidade: texto à esquerda, percentual à direita (C4) */
+.cp{display:flex;justify-content:space-between;align-items:center}
