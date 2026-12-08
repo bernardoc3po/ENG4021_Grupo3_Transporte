@@ -379,10 +379,20 @@ class CsrfVencidoTests(TestCase):
         detalhes = reverse('detalhes-carona', args=[carona.id])
         resposta = cliente.post(reverse('solicitar-carona', args=[carona.id]),
                                 HTTP_REFERER='http://testserver' + detalhes + '#confirmar')
-        self.assertRedirects(resposta, 'http://testserver' + detalhes, fetch_redirect_response=False)
+        self.assertRedirects(resposta, detalhes, fetch_redirect_response=False)
         self.assertFalse(Solicitacao.objects.exists())
 
     def test_sem_pagina_de_origem_vai_para_o_login(self):
         cliente = self.client_class(enforce_csrf_checks=True)
         resposta = cliente.post(reverse('login'), {'email': 'x', 'senha': 'y'})
         self.assertRedirects(resposta, reverse('login'), fetch_redirect_response=False)
+
+    def test_codespaces_volta_para_a_pagina_e_nao_para_o_login(self):
+        # No Codespaces o Django recebe Host=localhost:8000, mas a página veio de …app.github.dev
+        criar_aluno('Pedro', 'pedro@puc-rio.br', '3')
+        cliente = self.client_class(enforce_csrf_checks=True)
+        cliente.login(username='pedro@puc-rio.br', password='uniride123')
+        resposta = cliente.post(reverse('cadastrar-trajeto'), HTTP_HOST='localhost:8000',
+                                HTTP_REFERER='https://abc-8000.app.github.dev/trajeto/')
+        self.assertRedirects(resposta, reverse('cadastrar-trajeto'), fetch_redirect_response=False)
+

@@ -1,3 +1,5 @@
+from urllib.parse import urlparse
+
 from django.contrib.auth import authenticate, login as entrar, logout as deslogar
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
@@ -12,7 +14,7 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.utils.encoding import force_bytes
-from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_encode
+from django.utils.http import urlsafe_base64_encode
 
 
 def aluno_logado(request):
@@ -401,8 +403,10 @@ def csrf_falhou(request, reason=''):
     '''Formulário com o código de segurança (CSRF) vencido.
     Acontece quando a página foi aberta antes de um login, em outra aba, ou pelo Voltar.
     Em vez da página amarela "Forbidden (403)", recarrega a página de onde o formulário
-    veio, já com um código novo: basta clicar de novo.'''
-    origem = request.META.get('HTTP_REFERER', '')
-    if url_has_allowed_host_and_scheme(origem, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
-        return redirect(origem.split('#')[0])
+    veio, já com um código novo: basta clicar de novo.
+    Usa só o caminho da página (ex.: /trajeto/), porque no Codespaces o endereço
+    público (…app.github.dev) é diferente do que o Django recebe (localhost:8000).'''
+    caminho = urlparse(request.META.get('HTTP_REFERER', '')).path
+    if caminho.startswith('/') and not caminho.startswith('//'):
+        return redirect(caminho)
     return redirect('login')
