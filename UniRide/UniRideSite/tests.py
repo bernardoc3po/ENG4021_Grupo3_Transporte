@@ -363,3 +363,26 @@ class MeuTrajetoTests(TestCase):
 
     def test_aluno_novo_abre_a_tela_sem_bairro(self):
         self.assertNotIn('value="Botafogo"', self.client.get(self.url).content.decode())
+
+
+
+class CsrfVencidoTests(TestCase):
+    '''Formulário com código de segurança vencido não mostra a página 403.'''
+
+    def test_volta_para_a_pagina_de_origem(self):
+        aluno = criar_aluno('Lara', 'lara@puc-rio.br', '1')
+        motorista = criar_aluno('Pedro', 'pedro@puc-rio.br', '2')
+        carona = Trajeto.objects.create(aluno=motorista, tipo=Trajeto.OFERECE, origem='Tijuca',
+                                        horario=time(7, 0), vagas=3, seg=True)
+        cliente = self.client_class(enforce_csrf_checks=True)
+        cliente.login(username='lara@puc-rio.br', password='uniride123')
+        detalhes = reverse('detalhes-carona', args=[carona.id])
+        resposta = cliente.post(reverse('solicitar-carona', args=[carona.id]),
+                                HTTP_REFERER='http://testserver' + detalhes + '#confirmar')
+        self.assertRedirects(resposta, 'http://testserver' + detalhes, fetch_redirect_response=False)
+        self.assertFalse(Solicitacao.objects.exists())
+
+    def test_sem_pagina_de_origem_vai_para_o_login(self):
+        cliente = self.client_class(enforce_csrf_checks=True)
+        resposta = cliente.post(reverse('login'), {'email': 'x', 'senha': 'y'})
+        self.assertRedirects(resposta, reverse('login'), fetch_redirect_response=False)
