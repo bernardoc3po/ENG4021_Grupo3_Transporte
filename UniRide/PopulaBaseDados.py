@@ -58,14 +58,12 @@ print('Veiculos criados.')
 trajeto_ana = Trajeto.objects.create(aluno=ana, tipo=Trajeto.OFERECE, origem='Botafogo', horario='07:30', vagas=3, seg=True, qua=True, sex=True)
 trajeto_lucas = Trajeto.objects.create(aluno=lucas, tipo=Trajeto.OFERECE, origem='Tijuca', horario='08:00', vagas=2, ter=True, qui=True)
 trajeto_mariana = Trajeto.objects.create(aluno=mariana, tipo=Trajeto.OFERECE, origem='Copacabana', horario='07:00', vagas=4, seg=True, ter=True, qua=True, qui=True, sex=True)
-# Pedro (persona): vai de carro para a PUC todos os dias, com 3 lugares vagos
-trajeto_pedro = Trajeto.objects.create(aluno=pedro, tipo=Trajeto.OFERECE, origem='Tijuca', horario='07:00', vagas=3, seg=True, ter=True, qua=True, qui=True, sex=True)
 #quem procura carona
 trajeto_bernardo = Trajeto.objects.create(aluno=bernardo, tipo=Trajeto.PROCURA, origem='Botafogo', horario='07:30', seg=True, qua=True, sex=True)
 trajeto_joao = Trajeto.objects.create(aluno=joao, tipo=Trajeto.PROCURA, origem='Tijuca', horario='08:00', ter=True, qui=True)
 trajeto_sofia = Trajeto.objects.create(aluno=sofia, tipo=Trajeto.PROCURA, origem='Copacabana', horario='07:00', seg=True, ter=True, qua=True, qui=True, sex=True)
-# Lara (persona): mora na Zona Norte e procura carona barata e direta todos os dias
-trajeto_lara = Trajeto.objects.create(aluno=lara, tipo=Trajeto.PROCURA, origem='Tijuca', horario='07:00', seg=True, ter=True, qua=True, qui=True, sex=True)
+# Pedro e Lara (personas do Demo Day) começam SEM trajeto, pedidos ou avaliações:
+# o trajeto de cada um é cadastrado ao vivo na tela "Meu trajeto".
 print('Trajetos criados.')
 
 
@@ -75,9 +73,6 @@ print('Trajetos criados.')
 pedido_bernardo_ana = Solicitacao.objects.create(trajeto=trajeto_ana, passageiro=bernardo, status=Solicitacao.ACEITA)
 pedido_joao_lucas = Solicitacao.objects.create(trajeto=trajeto_lucas, passageiro=joao, status=Solicitacao.ACEITA)
 pedido_sofia_mariana = Solicitacao.objects.create(trajeto=trajeto_mariana, passageiro=sofia, status=Solicitacao.ACEITA)
-# Pedro já levou o Joao antes, para ter histórico e nota na demonstração.
-# A Lara fica SEM pedido: ela pede a carona do Pedro ao vivo no Demo Day.
-pedido_joao_pedro = Solicitacao.objects.create(trajeto=trajeto_pedro, passageiro=joao, status=Solicitacao.ACEITA)
 #pedidos ainda sem resposta (o status PENDENTE)
 Solicitacao.objects.create(trajeto=trajeto_mariana, passageiro=bernardo)
 Solicitacao.objects.create(trajeto=trajeto_lucas, passageiro=sofia)
@@ -98,7 +93,4 @@ Avaliacao.objects.create(solicitacao=pedido_joao_lucas, avaliador=lucas, avaliad
 #carona de Sofia com Mariana (sem comentario)
 Avaliacao.objects.create(solicitacao=pedido_sofia_mariana, avaliador=sofia, avaliado=mariana, estrelas=5, comentario='Direção segura e carro limpo.')
 Avaliacao.objects.create(solicitacao=pedido_sofia_mariana, avaliador=mariana, avaliado=sofia, estrelas=4)
-#carona de Joao com Pedro
-Avaliacao.objects.create(solicitacao=pedido_joao_pedro, avaliador=joao, avaliado=pedro, estrelas=5, comentario='Muito pontual e dividiu os custos de forma justa.')
-Avaliacao.objects.create(solicitacao=pedido_joao_pedro, avaliador=pedro, avaliado=joao, estrelas=5, comentario='Ótima companhia no caminho.')
 print('Avaliacoes criadas.')
