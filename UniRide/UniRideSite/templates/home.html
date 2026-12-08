@@ -5,14 +5,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UniRide — Início</title>
-<link rel="stylesheet" href="{% static 'css/home.css' %}">
+<link rel="stylesheet" href="{% static 'css/home.css' %}?v=2">
 </head>
 <body>
 <div class="app">
 <header class="hero"><div class="row"><img src="{% static 'img/logo.png' %}" alt="UniRide"><span class="bell">🔔</span></div>
 <p>Bom dia 👋</p>
-<h1>Olá, {{ aluno.nome }}</h1></header>
-{% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+<h1>Olá, {{ aluno.nome }}</h1>
+{% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}</header>
 <section class="route card"><div class="row"><span class="label" style="color:var(--blue)">Seu trajeto</span><a class="edit" href="{% url 'cadastrar-trajeto' %}">✏️ Editar</a></div>
 {% if trajeto %}
 <div class="path"><div class="dots"><i class="d1"></i><i class="line"></i><i class="d2"></i></div>

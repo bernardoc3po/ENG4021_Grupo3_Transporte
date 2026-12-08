@@ -53,7 +53,7 @@ body{font-family:'Outfit',sans-serif;background:#E5E7EB;color:var(--g700)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px}
 .stats strong{display:block;font-size:24px;color:var(--blue)}
 .stats strong.g{color:#1F2937}
-.stats small{font-size:12px;color:var(--g400);font-weight:500}/* Mensagens (ex.: "Trajeto salvo!") */
-.msg{margin:12px 16px 0;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;position:relative}
-.msg.success{background:#F0FDF4;color:#166534}
+.stats small{font-size:12px;color:var(--g400);font-weight:500}/* Mensagens (ex.: "Trajeto salvo!"), dentro do topo azul para não ficar sob o card */
+.msg{margin-top:12px;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:600}
+.msg.success{background:rgba(255,255,255,.18);color:#fff}
 .msg.error{background:#FEF2F2;color:#991B1B}
