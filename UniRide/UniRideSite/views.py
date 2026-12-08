@@ -117,27 +117,67 @@ def home(request):
 
 @login_required
 def cadastrar_trajeto(request):
-    '''Tela 3 - Cadastrar um trajeto.'''
+    '''Tela 3 - Meu trajeto: cria o trajeto do aluno ou edita o que ele já tem.'''
+    aluno = aluno_logado(request)
+    # Cada aluno tem um trajeto: salvar de novo EDITA o atual em vez de criar outro
+    trajeto = aluno.trajetos.filter(ativo=True).order_by('-id').first()
+
     if request.method == 'POST':
-        aluno = aluno_logado(request)
+        tipo = request.POST.get('tipo', '')
+        origem = request.POST.get('origem', '').strip()
+        destino = request.POST.get('destino', '').strip() or 'PUC-Rio'
+        horario = request.POST.get('horario', '').strip()
         dias = request.POST.getlist('dias')
-        Trajeto.objects.create(
-            aluno=aluno,
-            tipo=request.POST.get('tipo'),
-            origem=request.POST.get('origem'),
-            destino=request.POST.get('destino'),
-            horario=request.POST.get('horario'),
-            vagas=int(request.POST.get('vagas', 0)),
-            dom='dom' in dias,
-            seg='seg' in dias,
-            ter='ter' in dias,
-            qua='qua' in dias,
-            qui='qui' in dias,
-            sex='sex' in dias,
-            sab='sab' in dias
-        )
+        vagas = request.POST.get('vagas', '')
+
+        erros = []
+        if tipo not in (Trajeto.OFERECE, Trajeto.PROCURA):
+            erros.append('Escolha se você quer procurar ou oferecer carona.')
+        if not origem:
+            erros.append('Informe o bairro de onde você sai.')
+        if not horario:
+            erros.append('Informe o horário de saída.')
+        if not dias:
+            erros.append('Escolha pelo menos um dia da semana.')
+        if tipo == Trajeto.OFERECE and vagas not in ('1', '2', '3', '4'):
+            erros.append('Escolha quantas vagas você oferece.')
+
+        if erros:
+            for erro in erros:
+                messages.error(request, erro)
+            # Volta para a tela com o que a pessoa já tinha preenchido
+            return render(request, 'cadastrar-trajeto.html', {
+                'tipo': tipo, 'origem': origem, 'destino': destino,
+                'horario': horario, 'dias': dias, 'vagas': vagas,
+            })
+
+        if trajeto is None:
+            trajeto = Trajeto(aluno=aluno)
+        trajeto.tipo = tipo
+        trajeto.origem = origem
+        trajeto.destino = destino
+        trajeto.horario = horario
+        trajeto.vagas = int(vagas) if tipo == Trajeto.OFERECE else 0
+        for dia in DIAS_DA_SEMANA:
+            setattr(trajeto, dia, dia in dias)
+        trajeto.ativo = True
+        trajeto.save()
+        # Desativa trajetos antigos duplicados (criados antes desta correção)
+        aluno.trajetos.exclude(id=trajeto.id).update(ativo=False)
+
+        messages.success(request, 'Trajeto salvo!')
         return redirect('home')
-    return render(request, 'cadastrar-trajeto.html')
+
+    # Abre a tela preenchida com o trajeto atual, ou vazia para quem ainda não tem
+    contexto = {'destino': 'PUC-Rio', 'dias': [], 'vagas': ''}
+    if trajeto:
+        contexto = {
+            'tipo': trajeto.tipo, 'origem': trajeto.origem, 'destino': trajeto.destino,
+            'horario': trajeto.horario.strftime('%H:%M'),
+            'dias': [dia for dia in DIAS_DA_SEMANA if getattr(trajeto, dia)],
+            'vagas': str(trajeto.vagas) if trajeto.vagas else '',
+        }
+    return render(request, 'cadastrar-trajeto.html', contexto)
 
 
 @login_required
@@ -201,7 +241,7 @@ def minhas_caronas(request):
     }
 
         # Se o aluno oferece carona, busca os pedidos recebidos no trajeto dele
-    trajeto_motorista = aluno.trajetos.filter(tipo=Trajeto.OFERECE, ativo=True).first()
+    trajeto_motorista = aluno.trajetos.filter(tipo=Trajeto.OFERECE, ativo=True).order_by('-id').first()
     if trajeto_motorista:
         recebidos = trajeto_motorista.solicitacoes.select_related('passageiro')
         contexto['trajeto_motorista'] = trajeto_motorista
@@ -235,7 +275,7 @@ def editar_perfil(request):
         aluno.curso = request.POST['curso']
         aluno.save()
         return redirect('perfil')
-    trajeto = aluno.trajetos.first()
+    trajeto = aluno.trajetos.filter(ativo=True).order_by('-id').first()
     return render(request, 'editar-perfil.html', {'aluno': aluno, 'trajeto': trajeto})
 
 @login_required

@@ -1,4 +1,3 @@
-
 {% load static %}
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -17,70 +16,66 @@
 
     <form class="form" method="POST" action="{% url 'cadastrar-trajeto' %}">
         {% csrf_token %}
+        {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+
+        <!-- Os radios ficam antes dos blocos que eles controlam, para o CSS (~) funcionar -->
+        <input type="radio" name="tipo" value="PROCURA" id="seek" hidden{% if tipo == 'PROCURA' %} checked{% endif %}>
+        <input type="radio" name="tipo" value="OFERECE" id="offer" hidden{% if tipo == 'OFERECE' %} checked{% endif %}>
 
         <p class="label">Você quer</p>
         <div class="modes">
-            <input type="radio" name="tipo" value="PROCURA" id="seek" hidden>
-            <label for="seek" class="mode">🙋 Procurar carona</label>
-
-            <input type="radio" name="tipo" value="OFERECE" id="offer" hidden checked>
-            <label for="offer" class="mode">🚗 Oferecer carona</label>
+            <label for="seek" class="mode"><span class="ico">🙋</span><b>Procurar carona</b><small>Sou passageiro</small></label>
+            <label for="offer" class="mode"><span class="ico">🚗</span><b>Oferecer carona</b><small>Sou motorista</small></label>
         </div>
+        <p class="hint hint-none">Escolha uma das opções acima.</p>
+        <p class="hint hint-seek">Você vai encontrar motoristas com trajeto parecido com o seu.</p>
+        <p class="hint hint-offer">Passageiros com trajeto parecido vão poder pedir uma vaga no seu carro.</p>
 
         <p class="label">Origem</p>
         <div class="field">
             <span>📍</span>
-            <input type="text" name="origem" value="Botafogo" required>
+            <input type="text" name="origem" value="{{ origem|default:'' }}" placeholder="Bairro de onde você sai (ex.: Tijuca)" required>
         </div>
 
         <p class="label">Destino</p>
         <div class="field">
             <span>🎓</span>
-            <input type="text" name="destino" value="PUC-Rio" required>
+            <input type="text" name="destino" value="{{ destino|default:'PUC-Rio' }}" required>
         </div>
 
         <p class="label">Dias da semana</p>
         <div class="days">
-            <input type="checkbox" name="dias" value="dom" id="d0" hidden>
+            <input type="checkbox" name="dias" value="dom" id="d0" hidden{% if 'dom' in dias %} checked{% endif %}>
             <label for="d0" class="day">Dom</label>
-
-            <input type="checkbox" name="dias" value="seg" id="d1" hidden checked>
+            <input type="checkbox" name="dias" value="seg" id="d1" hidden{% if 'seg' in dias %} checked{% endif %}>
             <label for="d1" class="day">Seg</label>
-
-            <input type="checkbox" name="dias" value="ter" id="d2" hidden checked>
+            <input type="checkbox" name="dias" value="ter" id="d2" hidden{% if 'ter' in dias %} checked{% endif %}>
             <label for="d2" class="day">Ter</label>
-
-            <input type="checkbox" name="dias" value="qua" id="d3" hidden checked>
+            <input type="checkbox" name="dias" value="qua" id="d3" hidden{% if 'qua' in dias %} checked{% endif %}>
             <label for="d3" class="day">Qua</label>
-
-            <input type="checkbox" name="dias" value="qui" id="d4" hidden checked>
+            <input type="checkbox" name="dias" value="qui" id="d4" hidden{% if 'qui' in dias %} checked{% endif %}>
             <label for="d4" class="day">Qui</label>
-
-            <input type="checkbox" name="dias" value="sex" id="d5" hidden checked>
+            <input type="checkbox" name="dias" value="sex" id="d5" hidden{% if 'sex' in dias %} checked{% endif %}>
             <label for="d5" class="day">Sex</label>
-
-            <input type="checkbox" name="dias" value="sab" id="d6" hidden>
+            <input type="checkbox" name="dias" value="sab" id="d6" hidden{% if 'sab' in dias %} checked{% endif %}>
             <label for="d6" class="day">Sáb</label>
         </div>
 
         <p class="label">Horário de saída</p>
         <div class="field">
             <span>🕐</span>
-            <input type="time" name="horario" value="07:20" required>
+            <input type="time" name="horario" value="{{ horario|default:'' }}" required>
         </div>
 
-        <p class="label seatsl">Vagas disponíveis</p>
+        <p class="label seatsl">Vagas disponíveis no carro</p>
         <div class="seats">
-            <input type="radio" name="vagas" value="1" id="v1">
+            <input type="radio" name="vagas" value="1" id="v1" hidden{% if vagas == '1' %} checked{% endif %}>
             <label for="v1" class="seat">1</label>
-
-            <input type="radio" name="vagas" value="2" id="v2" checked>
+            <input type="radio" name="vagas" value="2" id="v2" hidden{% if vagas == '2' %} checked{% endif %}>
             <label for="v2" class="seat">2</label>
-
-            <input type="radio" name="vagas" value="3" id="v3">
+            <input type="radio" name="vagas" value="3" id="v3" hidden{% if vagas == '3' %} checked{% endif %}>
             <label for="v3" class="seat">3</label>
-
-            <input type="radio" name="vagas" value="4" id="v4">
+            <input type="radio" name="vagas" value="4" id="v4" hidden{% if vagas == '4' %} checked{% endif %}>
             <label for="v4" class="seat">4</label>
         </div>
 

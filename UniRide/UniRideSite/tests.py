@@ -321,3 +321,45 @@ class CompatibilidadeTelasTests(TestCase):
                                horario=time(7, 30), seg=True, qua=True, sex=True)
         self.entrar('joao@puc-rio.br')
         self.assertEqual(self.compatibilidades_da_busca()['Ana'], 100)
+
+class MeuTrajetoTests(TestCase):
+    '''Tela "Meu trajeto": valida os campos e edita o trajeto em vez de duplicar.'''
+
+    def setUp(self):
+        self.aluno = criar_aluno('Lara', 'lara@puc-rio.br', '1')
+        self.client.login(username='lara@puc-rio.br', password='uniride123')
+        self.url = reverse('cadastrar-trajeto')
+        self.dados = {'tipo': 'OFERECE', 'origem': 'Tijuca', 'destino': 'PUC-Rio',
+                      'horario': '07:00', 'dias': ['seg', 'qua'], 'vagas': '3'}
+
+    def salvar(self, **mudancas):
+        dados = dict(self.dados, **mudancas)
+        return self.client.post(self.url, {k: v for k, v in dados.items() if v is not None})
+
+    def test_salva_e_volta_para_o_inicio(self):
+        resposta = self.salvar()
+        self.assertRedirects(resposta, reverse('home'))
+        trajeto = self.aluno.trajetos.get()
+        self.assertEqual((trajeto.origem, trajeto.vagas, trajeto.seg, trajeto.ter), ('Tijuca', 3, True, False))
+
+    def test_salvar_de_novo_edita_em_vez_de_duplicar(self):
+        self.salvar()
+        self.salvar(origem='Botafogo', tipo='PROCURA', vagas=None)
+        self.assertEqual(self.aluno.trajetos.count(), 1)
+        trajeto = self.aluno.trajetos.get()
+        self.assertEqual((trajeto.origem, trajeto.tipo, trajeto.vagas), ('Botafogo', 'PROCURA', 0))
+
+    def test_campos_faltando_nao_quebram_e_nao_salvam(self):
+        for falta in ['tipo', 'origem', 'horario', 'dias', 'vagas']:
+            resposta = self.salvar(**{falta: None})
+            self.assertEqual(resposta.status_code, 200, falta)
+        self.assertEqual(self.aluno.trajetos.count(), 0)
+
+    def test_tela_abre_preenchida_com_o_trajeto_atual(self):
+        self.salvar()
+        html = self.client.get(self.url).content.decode()
+        self.assertIn('value="Tijuca"', html)
+        self.assertIn('value="07:00"', html)
+
+    def test_aluno_novo_abre_a_tela_sem_bairro(self):
+        self.assertNotIn('value="Botafogo"', self.client.get(self.url).content.decode())
