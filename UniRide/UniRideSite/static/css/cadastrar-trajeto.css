@@ -33,7 +33,7 @@ body{font-family:'Outfit',sans-serif;background:#E5E7EB;color:var(--g700)}
 .form .label{margin-top:12px}
 .modes{display:flex;gap:12px}
 .mode{flex:1;text-align:center;padding:12px 4px;border-radius:12px;font-weight:600;font-size:14px;border:2px solid var(--g100);background:#fff;color:var(--g400);cursor:pointer}
-#seek:checked~.modes label[for=seek],#offer:checked~.modes label[for=offer]{border-color:#3B82F6;background:var(--blue-50);color:var(--blue-d)}
+
 .field{position:relative}
 .field span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px}
 .field input{width:100%;border:1px solid var(--g200);background:#fff;border-radius:12px;padding:12px 16px 12px 36px;font:14px 'Outfit',sans-serif}
@@ -44,5 +44,22 @@ input:checked+.day{background:var(--blue);color:#fff;border-color:var(--blue)}
 .seats{display:flex;gap:8px}
 .seat{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;border:2px solid var(--g100);background:#fff;color:var(--g400);cursor:pointer}
 input:checked+.seat{border-color:#3B82F6;background:var(--blue-50);color:var(--blue-d)}
-#seek:checked~.seatsl,#seek:checked~.seats{display:none}
-.form .btn{margin-top:20px}
+
+.form .btn{margin-top:20px}/* Meu trajeto: escolha do modo, dicas, vagas e mensagens */
+.mode{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px}
+.mode .ico{font-size:22px}
+.mode b{font-size:14px}
+.mode small{font-size:11px;font-weight:500;color:var(--g400)}
+#seek:checked~.modes label[for=seek],#offer:checked~.modes label[for=offer]{border-color:var(--blue);background:var(--blue);color:#fff;box-shadow:0 6px 12px -4px rgba(37,99,235,.45)}
+#seek:checked~.modes label[for=seek] small,#offer:checked~.modes label[for=offer] small{color:#DBEAFE}
+.hint{display:none;font-size:12px;color:var(--g500);background:var(--blue-50);border-radius:10px;padding:8px 12px}
+.hint-none{display:block}
+#seek:checked~.hint-none,#offer:checked~.hint-none{display:none}
+#seek:checked~.hint-seek,#offer:checked~.hint-offer{display:block}
+.seatsl,.seats{display:none}
+#offer:checked~.seatsl{display:block}
+#offer:checked~.seats{display:flex}
+.field input::placeholder{color:var(--g400)}
+.msg{border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600}
+.msg.error{background:#FEF2F2;color:#991B1B}
+.msg.success{background:#F0FDF4;color:#166534}
