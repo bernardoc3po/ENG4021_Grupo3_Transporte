@@ -41,3 +41,14 @@ body{font-family:'Outfit',sans-serif;background:#E5E7EB;color:var(--g700)}
 .cp{font-size:12px;font-weight:600;color:var(--g500);margin-bottom:4px}.cp b{color:var(--blue)}
 .list .btn{margin-top:12px;padding:10px;font-size:14px;border-radius:12px;border-width:2px}/* Compatibilidade: texto à esquerda, percentual à direita (C4) */
 .cp{display:flex;justify-content:space-between;align-items:center}
+/* Filtros da busca */
+.filtros{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px 16px 0}
+.campo{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--g200);border-radius:12px;padding:0 12px;min-height:44px}
+.campo.origem{grid-column:1 / -1}
+.campo span{font-size:14px}
+.campo input,.campo select{flex:1;min-width:0;border:0;outline:0;background:transparent;font:500 14px 'Outfit',sans-serif;color:var(--g700);padding:10px 0}
+.campo input::placeholder{color:var(--g400)}
+.campo:focus-within{border-color:#93C5FD;box-shadow:0 0 0 3px var(--blue-50)}
+.buscar{grid-column:1 / -1;background:var(--blue);color:#fff;border:0;border-radius:12px;padding:12px;font:700 14px 'Outfit',sans-serif;cursor:pointer}
+.buscar:hover{background:var(--blue-d)}
+.limpar{grid-column:1 / -1;text-align:center;font-size:12px;font-weight:600;color:var(--blue)}

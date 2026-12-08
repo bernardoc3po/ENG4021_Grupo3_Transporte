@@ -19,25 +19,21 @@
         </small>
     </div>
 </div>
-<form method="GET" action="{% url 'caronas-encontradas' %}">
-    <input type="text" name="origem" placeholder="Origem"
-           value="{{ origem|default:'' }}">
-
-    <input type="time" name="horario"
-           value="{{ horario|default:'' }}">
-
-    <select name="dia">
-        <option value="">Todos os dias</option>
-        <option value="seg">Segunda</option>
-        <option value="ter">Terça</option>
-        <option value="qua">Quarta</option>
-        <option value="qui">Quinta</option>
-        <option value="sex">Sexta</option>
-        <option value="sab">Sábado</option>
-        <option value="dom">Domingo</option>
-    </select>
-
-    <button type="submit">Buscar</button>
+<form class="filtros" method="GET" action="{% url 'caronas-encontradas' %}">
+<label class="campo origem"><span>📍</span><input type="text" name="origem" placeholder="Filtrar por origem (ex.: Tijuca)" value="{{ origem|default:'' }}"></label>
+<label class="campo"><span>🕐</span><input type="time" name="horario" value="{{ horario|default:'' }}" aria-label="Horário"></label>
+<label class="campo"><span>📅</span><select name="dia" aria-label="Dia da semana">
+<option value="">Todos os dias</option>
+<option value="seg"{% if dia == 'seg' %} selected{% endif %}>Segunda</option>
+<option value="ter"{% if dia == 'ter' %} selected{% endif %}>Terça</option>
+<option value="qua"{% if dia == 'qua' %} selected{% endif %}>Quarta</option>
+<option value="qui"{% if dia == 'qui' %} selected{% endif %}>Quinta</option>
+<option value="sex"{% if dia == 'sex' %} selected{% endif %}>Sexta</option>
+<option value="sab"{% if dia == 'sab' %} selected{% endif %}>Sábado</option>
+<option value="dom"{% if dia == 'dom' %} selected{% endif %}>Domingo</option>
+</select></label>
+<button type="submit" class="buscar">Buscar</button>
+{% if origem or horario or dia %}<a class="limpar" href="{% url 'caronas-encontradas' %}">Limpar filtros</a>{% endif %}
 </form>
 <div class="list">
 {% for t in caronas %}
