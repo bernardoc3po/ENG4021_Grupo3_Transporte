@@ -15,17 +15,18 @@ Solicitacao.objects.all().delete()
 Trajeto.objects.all().delete()
 Veiculo.objects.all().delete()
 Aluno.objects.all().delete()
-# Apaga so os usuarios de teste (e-mail @teste.com) e as contas das personas do Demo Day;
-# o superusuario do admin fica
-EMAILS_PERSONAS = ['pedro@puc-rio.br', 'lara@puc-rio.br']
-User.objects.filter(username__endswith='@teste.com').delete()
-User.objects.filter(username__in=EMAILS_PERSONAS).delete()
+# Os usuarios de login NAO sao apagados: assim quem ja estava logado no navegador
+# continua logado depois de rodar este script (os dados de aluno sao recriados).
 print('Tabelas limpas.')
 
 
 def criar_aluno(nome, email, matricula, curso):
-    '''Cria o usuario de login (username = e-mail) e o aluno ligado a ele.'''
-    user = User.objects.create_user(username=email, email=email, password=SENHA_TESTE)
+    '''Cria (ou reaproveita) o usuario de login (username = e-mail) e cria o aluno ligado a ele.'''
+    user, novo = User.objects.get_or_create(username=email, defaults={'email': email})
+    # So troca a senha se for preciso: trocar a senha desloga quem estava usando a conta
+    if novo or not user.check_password(SENHA_TESTE):
+        user.set_password(SENHA_TESTE)
+        user.save()
     return Aluno.objects.create(user=user, nome=nome, email=email, matricula=matricula, curso=curso)
 
 print('Alunos no banco:', Aluno.objects.count())
