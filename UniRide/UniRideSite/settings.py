@@ -138,3 +138,5 @@ CSRF_TRUSTED_ORIGINS = [
     'https://*.app.github.dev',
 ]
 
+# Formulário vencido volta para a página de origem em vez de mostrar o erro 403
+CSRF_FAILURE_VIEW = 'UniRideSite.views.csrf_falhou'
